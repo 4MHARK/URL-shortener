@@ -1,19 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>URL</title>
     <style>
-        .input{
+        .input {
             display: flex;
             gap: 20px;
             /* align-items: center; */
             /* justify-content: center; */
         }
-       
     </style>
 </head>
+
 <body>
 
     <h1>URL Shortener</h1>
@@ -22,14 +23,19 @@
             <input type="url" placeholder="Enter URL">
             <button class="btn">Shorten</button>
         </div>
-        
+
         <div class="new-link">
             <p id="short-url"></p>
             <!-- For error messages -->
             <p id="error-message"></p>
-            <button class="copy" aria-label="Copy shortened URL"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy preview-icon"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
+            <button class="copy" aria-label="Copy shortened URL"><svg xmlns="http://www.w3.org/2000/svg" width="24"
+                    height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy preview-icon">
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg></button>
         </div>
-        
+
     </section>
 
     <script>
@@ -38,38 +44,58 @@
         const url_output = document.querySelector("#short-url")
         const err_msg = document.querySelector("#error-message")
         const copy_url = document.querySelector(".copy")
-        short_btn.addEventListener("click", function(){
+        copy_url.hidden = true
+        short_btn.addEventListener("click", function () {
             // console.log("button clicked")
             // console.log(url_input.value)
             err_msg.textContent = ""
             url_output.textContent = ""
-            try{
+            copy_url.hidden = true
+            try {
                 const url = new URL(url_input.value.trim())
-                if (url.protocol !== "https:" && url.protocol !== "http:"){
+                if (url.protocol !== "https:" && url.protocol !== "http:") {
                     err_msg.textContent = "Input a valid URL"
-                }else{
-                    url_output.textContent = url.href
+                } else {
+                    fetch("http://127.0.0.1:8000/shorten", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ url: url.href })
+                    })
+                        .then(function (response) {
+                            if (!response.ok) {
+                                throw new Error("Server said no")
+                            }
+                            return response.json()
+                        })
+                        .then(function (data) {
+                            url_output.textContent = data.short_url
+                            copy_url.hidden = false
+                        })
+                        .catch(function (error) {
+                            err_msg.textContent = "Could not shorten the URL"
+                        })
                 }
                 // console.log("URL Received: ", url.href)
-            }catch(error){
+            } catch (error) {
                 err_msg.textContent = "Please enter a valid URL"
             }
         })
-        copy_url.addEventListener("click", function(){
+        copy_url.addEventListener("click", function () {
             err_msg.textContent = ""
             // navigator.clipboard.writeText(url_output.textContent)
-            if (!url_output.textContent.trim() ){
+            if (!url_output.textContent.trim()) {
                 err_msg.textContent = "Nothing to copy"
-            }else{
+            } else {
                 navigator.clipboard.writeText(url_output.textContent)
-                .then(function(){
-                    err_msg.textContent = "Copied"
-                })
-                .catch(function(error){
-                    err_msg.textContent = "Unable to copy URL"
-                }) 
+                    .then(function () {
+                        err_msg.textContent = "Copied"
+                    })
+                    .catch(function (error) {
+                        err_msg.textContent = "Unable to copy URL"
+                    })
             }
         })
     </script>
 </body>
+
 </html>
